@@ -6,9 +6,10 @@ import zlib
 from pathlib import Path
 from typing import NoReturn
 
-import requests
+import httpx
 
 from ingestion.config import CONFIG, logger
+from ingestion.http_client import get_with_retry
 
 # ---------------------------------------------------------
 # PARAMÈTRES (ingestion/config.yaml, instance partagée de config.py)
@@ -38,9 +39,8 @@ def run() -> Path:
 
     # Téléchargement
     try:
-        response = requests.get(CONFIG.cites.url_archive, timeout=120)
-        response.raise_for_status()
-    except requests.exceptions.RequestException as e:
+        response = get_with_retry(CONFIG.cites.url_archive, timeout=120)
+    except httpx.HTTPError as e:
         _restore_and_raise(f"❌ Erreur lors du téléchargement : {e}")
 
     # Vérifie que le contenu téléchargé est bien un zip valide
